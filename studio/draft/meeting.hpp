@@ -1,9 +1,8 @@
 #pragma once
 #include "common.hpp"
 
-// The tide makes two generations reach. The coordinates of the two pads
-// are solved first. All the knuckles and the wrist follow from bone lengths
-// in millimetres, with an independent roll and three axes on the thumb.
+// Two time-lapses run in opposite directions. Both skeletons solve from
+// the pad back to the wrist so the proportions can still change at contact.
 namespace meeting {
 constexpr double piMeeting=3.14159265358979323846, meetTime=267;
 constexpr Pt centre{720,196};
@@ -15,14 +14,37 @@ inline double salt(unsigned n){
  return (n^(n>>15))*2.3283064365386963e-10;
 }
 inline double bend(double t){return ease(253.9,255.9,t)*ease(259.45,257.21,t);}
-inline Pt tip(double t,bool early){
- const double u=early?t:t-2.25*ease(262,253,t);
- const double start=1-ease(247.28,253,u),take=1-ease(257.21,261.55,u);
- const double reach=1-ease(261.55,264.3,t),last=1-ease(265.09,meetTime,t);
- const double tide=bend(t),a=early?1:-1;
- double x=start*108+take*(early?29:32)+tide*(early?13:7)+reach*17+
-           (early?6.:8.)*last;
- double y=a*(17*start+7*take+9*reach)+tide*(early?38:17)+
+// The stages are an anatomical metaphor for changes in grip, not a
+// sequence of fossil measurements. The two clocks begin on different
+// vocal entries, pass each other on "free" and keep going under the tree.
+struct Form {
+ double past,hook,opposition,pelt,robust,cloth;
+ explicit Form(double t=0,bool left=true){
+   double u=left?t:t-1.82*ease(262.,250.85,t);
+   double phase=.18*ease(248.31,254.97,u)+.28*ease(253.6,259.27,u)
+               +.27*ease(257.59,262.56,u)+.19*ease(261.55,267.,u)
+               +.08*ease(266.22,273.77,u);
+   past=left?phase:1-phase;
+   // The compact, strong intermediate grip precedes the long hooked digits
+   // on one side, and follows them on the other side.
+   hook=ease(.39,1,past);
+   opposition=1-ease(.27,.89,past);
+   pelt=ease(.28,.96,past);
+   robust=ease(.02,.37,past)*ease(.81,.46,past);
+   cloth=1-ease(.02,.28,past);
+ }
+};
+inline Pt tip(double t,bool left){
+ const double u=left?t:t-1.82*ease(262,253,t);
+ const double start=1-ease(247.28,253,u),take=1-ease(254.97,261.55,u);
+ // Approach the contact plane at a small non-zero speed. Easing all
+ // the way to zero would merge the two edges several frames early.
+ const double close=std::clamp((t-265.09)/(meetTime-265.09),0.,1.);
+ const double reach=1-ease(261.55,264.3,t),last=1-close*close*(1.43-.43*close);
+ const double tide=bend(t),a=left?1:-1;
+ double x=start*104+take*(left?15:18)+tide*(left?10:7)+reach*13+
+           (left?6.:8.)*last;
+ double y=a*(17*start+7*take+9*reach)+tide*(left?32:17)+
           (a*2.2+1.32*sin(1.46*t+a)+.31*sin(4*t))*last;
  return {centre.x-a*x,centre.y+y};
 }
@@ -53,7 +75,8 @@ struct Hand {
  cairo_surface_t* plate=cairo_image_surface_create(CAIRO_FORMAT_ARGB32,W/2,H/2);
  ~Hand(){cairo_surface_destroy(plate);}
  double t,unit,tilt,roll,angle;
- bool early;
+ bool left;
+ Form form;
  V anch;
  V rotate(V p)const{
    double y=p.y*cos(roll)-p.z*sin(roll),z=p.y*sin(roll)+p.z*cos(roll);
@@ -97,9 +120,11 @@ struct Hand {
        if(digit==dorsum){
          // Tendons fan out toward the four knuckles on the dorsum.
          double envelope=ease(-44,38,k.c.x)*ease(107,84,k.c.x)*std::max(0.,h);
-         extra=envelope*(1.02*cos((9.+.036*k.c.x)*w+piMeeting)+.35*cos(23*w)+.8);
+         extra=envelope*(1.49*cos((9.+.036*k.c.x)*w+piMeeting)+.39*cos(23*w)+.8);
          double knuckle=std::max(0.,-cos(12.78*w-.22));
-         extra+=2.83*ease(72,92,k.c.x)*ease(105,94,k.c.x)*knuckle*h;
+         extra+=(3.08+1.4*form.robust)*ease(72,92,k.c.x)*ease(105,94,k.c.x)*knuckle*h;
+         // A small peak over the ulnar styloid and a hollow at the wrist.
+         extra+=ease(-32,-9,k.c.x)*ease(12,-4,k.c.x)*ease(.32,.91,w)*2.85;
        }
        if(digit==cuff){
          extra=(1.+.3*w)*sin(9*a+.01*k.c.x)+1.79*cos(3*a)+.3*cos(19*a);
@@ -118,17 +143,33 @@ struct Hand {
      double edge=std::max(0.,.84*normal.x-.54*normal.y);
      double glint=std::max(0.,.24*normal.x-.4*normal.y+.884*normal.z);
      double hot=ease(262,267.2,t)*ease(108,0,W-v.loc.x);
-     double light=81+104*d+32*pow(glint,16)+edge*rim*72+11*hot-43*rim;
+     double light=86+96*d+26*pow(glint,16)+edge*rim*69+16*hot-38*rim;
+     // Warm backlight moves from the pads towards the wrists at contact.
+     double front=(t-meetTime)*172-(W-v.loc.x);
+     light+=28*ease(-95.,0.,front)*ease(195.,0.,front);
      if(digit==dorsum){
-       light+=4*sin(.1*rings[i].c.x+2*j);
-       if(early)light-=ease(98,14,rings[i].c.x)*48;
+       double x=rings[i].c.x,w=cos(j*2*piMeeting/m);
+       double crest=cos((9+.037*x)*w+piMeeting);
+       light+=ease(-11,46,x)*ease(104,91,x)*(13*crest-4*cos(3.*j));
+       light+=3*sin(.1*x+2*j);
+       light-=form.pelt*ease(118,19,x)*63;
      }else if(digit==cuff){
        light=144+68*d+36*sin(.4*rings[i].c.x+3.*j)+17*cos(2.3*j);
      }else if(digit>=0){
        // Fine oval nail with a darker cuticle and a sliver of free edge.
-       double u=(i-(n-6.3))/3.08, w=(j-.25*m)/(.112*m);
+       double u=(i-(n-6.3))/3.18, w=(j-.25*m)/(.121*m);
        double r=u*u+w*w;
-       if(r<1.71)light+=r<1?(i>=n-4?51.:16.):-83.;
+       if(r<1.62){
+         double nail=166+45*glint+15*hot+11*cos(2.6*w);
+         if(u>.53)nail+=28;
+         light=r<1?.32*light+.68*nail:light-79.;
+       }
+       // Three skin creases over the second joint. Their positions stay
+       // attached to the neighbouring rings through each flexion.
+       double hinge=ease(.86,0.,fabs(j/double(m)-.25)*3.7);
+       if(i==6||i==8||i==12)light-=hinge*(36+11*cos(.82*j+i));
+       if(i==7||i==9||i==11)light+=hinge*(12+5*cos(.82*j+i));
+       if(digit!=4)light-=form.pelt*ease(12,2,i)*30;
      }
      v.tone+=light;
    }
@@ -170,35 +211,42 @@ struct Hand {
      vein({{11.9,.279},{12.65,.332},{13.5,.353},{14.02,.381},{14.8,.387}});
      vein({{4,.145},{8.2,.169},{10.56,.144},{11.63,.146}});
      // Tangential hairs share the transform and depth of the skin.
-     int count=early?5200:134;
-     for(int l=0;l<count;++l){
-       double k=salt(4*l+7)*(early?15.6:7.4),j=salt(l*13+38)*m;
+     // Keep roots fixed on the same triangles throughout the transformation.
+     // Stagger recession by follicle to avoid popping between coat densities.
+     for(int l=0;l<4900;++l){
+       double k=salt(4*l+7)*16.7,j=salt(l*13+38)*m;
+       double onset=.84*salt(l*19+1001);
+       double density=ease(onset,onset+.16,form.pelt);
+       if(l<154 && k<8) density=.17+.83*density;
+       if(density<.001)continue;
        int i=int(k),a=int(j);
        auto at=[&](int f){return mix(mesh[index(f,a)].loc,mesh[index(f,a+1)].loc,j-a);};
        auto p=at(i),q=at(i+1);
        V root=mix(p,q,k-i)+V{0,0,1.4};
        V outward=(root-loc(mix(rings[i].c,rings[i+1].c,k-i))).unit();
-       double d=(early?26:5)*(1+1.25*salt(l+2411))*ease(16.1,10.4,k);
-       V sweep=(p-q).unit()*d+V{0,(salt(11*l)-.5)*.58*d,0};
-       V mid=root+outward*(d*.19)+sweep*.47;
-       double tone=mesh[index(i,a)].tone*(salt(l*9+56)<.18?1.62:.38);
-       hair(root,mid,tone);hair(mid,root+sweep+outward*(d*.12),tone);
+       double d=density*(7+23*form.pelt)*(1+1.15*salt(l+2411))*ease(17.4,11.6,k);
+       V sweep=(p-q).unit()*d+V{0,(salt(11*l)-.5)*.43*d,0};
+       V mid=root+outward*(d*.22)+sweep*.47;
+       double tone=mesh[index(i,a)].tone*(salt(l*9+56)<.16?1.49:.40);
+       hair(root,mid,tone);hair(mid,root+sweep+outward*(d*.14),tone);
      }
    }
  }
  void sculpt(){
    // Sheet of forearm flexors, paired wrist bones and metacarpal fan.
-   // The earlier hand has a wider wrist and a greater finger-to-palm
-   // ratio. The later one has a longer, more opposable first ray.
-   double b=bend(t),free=ease(257.21,260.9,t),open=ease(249,253,t);
+   // The bore of the wrist, spread of the palm and proportions of the
+   // thumb and fingers follow independent transitions on the same clock.
+   form=Form(t,left);
+   const double hook=form.hook,strong=form.robust,op=form.opposition;
+   double b=bend(t),free=ease(257.21,260.9,t),open=ease(left?248.31:250.85,left?253:254.97,t);
    double reach=ease(261.55,266.87,t),resonance=ease(267,271.77,t);
-   double cycle=sin(1.51*t+(early?0:2)),wag=sin(.82*t-.7);
-   unit=early?.553:.568;
-   angle=(early?-.215:.301)+.012*cycle+.12*b-.06*free+.02*resonance;
-   roll=(early?.464:.623)-.26*b+.13*free-.091*reach+.022*wag;
-   tilt=(early?-.047:-.112)+.016*wag+.04*b;
-   double wrist=(early?-.235:.092)+.09*b+.14*free-.15*reach-.023*cycle;
-   auto arm=[&](double x){return V{x,-1+wrist*x,-1-x*(early?.12:.06)};};
+   double cycle=sin(1.51*t+(left?0:2)),wag=sin(.82*t-.7);
+   unit=.566-.021*hook+.012*strong;
+   angle=(left?-.215:.301)+.014*cycle+.12*b-.067*free+.021*resonance;
+   roll=.632-.24*hook-.21*b+.13*free-.091*reach+.024*wag+.078*strong;
+   tilt=-.116+.069*hook+.016*wag+.04*b;
+   double wrist=(left?-.235:.092)+.09*b+.14*free-.15*reach-.023*cycle;
+   auto arm=[&](double x){return V{x,-1+wrist*x,-1-x*(.06+.06*hook)};};
    std::vector<Knot> palm={
      {arm(-160),46,41},{arm(-121),41,38},{arm(-95),37,34},
      {arm(-73),33,29},{arm(-54),30,26},{arm(-35),29,23},
@@ -206,8 +254,10 @@ struct Hand {
      {{2,-1,0},30,19.5,-9},{{7,-2,0},31,19,3},{{21,-4,-1},34,18.3},
      {{42,-4,-2},39,18},{{61,-2,-2},41.5,17.3},{{76,-.7,-1},41.7,16},
      {{85,-.7,-.8},41,15.5},{{92,-1.7,-.8},40.3,13.1},{{97,-3,-1.9},36.8,9.4},{{103,-4,-3.8},31,4.6},{{107,-5,-5.1},20,1}};
-   if(early)for(auto &k:palm){
-     double u=ease(99,46,k.c.x);k.width*=1+.108*u;k.height*=1+.164*u;
+   for(auto &k:palm){
+     double u=ease(99,46,k.c.x);
+     k.width*=1+(.196*hook+.124*strong)*u;
+     k.height*=1+(.244*hook+.149*strong)*u;
    }
    const double len[5][3]={{42,24,12},{46,27,13},{44,24,12},{34,19,10},{36,30,15}};
    const V root[5]={{94,-29,.4},{99,-9,.5},{96,10,-1},{89,27,-2.6},{25,-22,-7}};
@@ -217,15 +267,17 @@ struct Hand {
    for(int f=0;f<=4;++f){
      auto &list=tubes[f];
      bool thumb=f==4;
-     double rad=(f==3?7.86:f==4?11.55:9.24)*(early?1.132:1.);
+     double rad=(f==3?7.69:f==4?11.68:9.09)*(1+.106*strong+(thumb?-.086:.085)*hook);
      double stress=(1-open)*.39+b*.88+(1-free)*.15;
-     double fold=(f==0?.218+.25*stress-.13*free+(early?.021:-.103)*reach:
-             .624+.077*f+.23*b-.32*free+(early?.321:.185)*reach+.033*cycle-(early?.024:.068)*resonance);
-     double stretch=early?(thumb?.93:1.052):1;
+     double release=ease(257.21+.19*f,259.27+.28*f,t);
+     double fold=(f==0?.218+.25*stress-.13*free+(.095*hook-.091)*reach:
+             .553+.074*f+.174*b-.317*release+.221*reach+.030*cycle
+                +.148*hook+.074*strong-.058*resonance);
+     double stretch=thumb?.788+.247*op:1+.193*hook-.037*strong;
      V from=root[f];double yaw;
      if(f==0)yaw=-.095+.036*b+.066*reach;
-     else if(thumb)yaw=(early?-1.142:-1.113)+.18*stress+.018*reach;
-     else yaw=(f-1.5)*(.051+.088*(free-reach))+.025*wag;
+     else if(thumb)yaw=-1.275+.114*op+.070*stress-.04*reach+.046*wag;
+     else yaw=(f-1.5)*(.073+.094*(release-reach)+.081*(1-release)*hook)+.019*wag;
      list.push_back({from+V{-17,0,-2.4},rad*.92,rad*.94});
      list.push_back({from+V{-7,0,-.24},rad*1.01,rad*1.07});
      list.push_back({from,rad*1.045,rad*1.118,2});
@@ -234,8 +286,8 @@ struct Hand {
        double flex=fold*(j==0?.57:j==1?1.67:2.18);
        if(f==0)flex+=j==0?-.082:j==1?.015:.075;
        if(thumb){
-         flex=(j==0?.083:j==1?-.34:-.257)+.29*stress+.041*cycle;
-         yaw+=j==0?0:j==1?.586:.242;
+         flex=(j==0?.083:j==1?-.298:-.242)+.147*stress+.039*cycle+.059*op;
+         yaw+=j==0?0:j==1?.447+.137*op:.241;
        }
        V axis={cos(flex)*cos(yaw),cos(flex)*sin(yaw),-sin(flex)};
        V next=from+axis*(stretch*len[f][j]);
@@ -263,7 +315,7 @@ struct Hand {
        list.push_back({from+last*(r*sin(a)),r*cos(a),r*cos(a)});
      }
      if(f==0){
-       auto target=tip(t,early);
+       auto target=tip(t,left);
        double x=W-std::abs(target.x-centre.x)*scale;
        // The pads yield by a millimetre against the shared contact plane.
        // The depth tiles terminate exactly at that plane.
@@ -289,7 +341,7 @@ struct Hand {
      loft(thenar,web);
    }
    loft(palm,dorsum);
-   if(!early){
+   if(form.cloth>0){
      std::vector<Knot> linen={
        {arm(-136),53,46},{arm(-99),50,41},{arm(-76),44,37,-46},
        {arm(-71),45,38,19},{arm(-63),39.5,33,-35},{arm(-49),36.7,30.2},
@@ -297,6 +349,7 @@ struct Hand {
        {arm(-28),36.6,29.9,19},{arm(-25),36,29.3,-44},
        {arm(-22),36.1,29.4,29},{arm(-21),33.9,27.4,-57},
        {arm(-20.6),23.5,20.9,-120}};
+     for(auto &ring:linen) ring.c=arm(ring.c.x-115*(1-form.cloth));
      loft(linen,cuff);
    }
    for(int j=0;j<5;++j)loft(tubes[j],j);
@@ -327,20 +380,20 @@ struct Hand {
      double v=double(shade)/weight;
      double incise=sin(.622*x-.44*y+.42*sin(.176*y)+salt(x+y*W));
      double cross=cos(.478*x+.674*y+.35*sin(.14*x));
-     v+=salt(x*283+y*733)*32-9;
-     v-=ease(248,38,v)*(54*ease(.47,.91,incise)+33*ease(.71,.96,cross)-18);
+     v+=salt(x*283+y*733)*21-8;
+     v-=ease(248,38,v)*(42*ease(.47,.91,incise)+25*ease(.71,.96,cross)-15);
      double amber=std::clamp(v*(255.-v)*.000061,0.,1.);
      auto byte=[&](double v){return unsigned(std::clamp(v,0.,255.)*weight*.25+.5);};
      *dst++=(byte(255)<<24)|(byte(20+.916*v+31*amber)<<16)|(byte(12+.873*v+5*amber)<<8)|byte(10+.794*v-4*amber);
    }
    cairo_surface_mark_dirty(plate);
  }
- void paint(cairo_t*c,double when,bool ancestor,double alpha){
+ void paint(cairo_t*c,double when,bool onLeft,double alpha){
    if(alpha<.001)return;
-   t=when;early=ancestor;tile.assign(W*H,{-1.e5,0});
+   t=when;left=onLeft;tile.assign(W*H,{-1.e5,0});
    sculpt();finish();
    cairo_save(c);cairo_translate(c,centre.x,centre.y);
-   cairo_scale(c,(early?1.:-1.)*2/scale,2./scale);
+   cairo_scale(c,(left?1.:-1.)*2/scale,2./scale);
    cairo_set_source_surface(c,plate,-W/2,-H/4);
    cairo_pattern_set_filter(cairo_get_source(c),CAIRO_FILTER_BILINEAR);
    // Edge clamping prevents a translucent seam where the two tiles meet.

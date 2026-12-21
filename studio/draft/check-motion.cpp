@@ -39,6 +39,10 @@ int main(){
      if(!std::isfinite(now.x)||!std::isfinite(now.y))
        throw std::runtime_error("Nonfinite fingertip");
      maxTravel=std::max(maxTravel,hypot(now.x-prev.x,now.y-prev.y));
+     meeting::Form grip(t,side),before((i-1)/30.,side);
+     double step=(grip.past-before.past)*(side?1:-1);
+     if(!std::isfinite(step)||step<-.000001||step>.008)
+       throw std::runtime_error("Hand evolution reversed or skipped a stage");
    }
    if(i<contactFrame){
      if(left.x>=right.x)throw std::runtime_error("Premature finger contact");
@@ -52,6 +56,26 @@ int main(){
    throw std::runtime_error("Missing or extended evolutionary study");
  printf("Four successive profile studies across %d frames\n",visible);
  if(maxTravel>3.)throw std::runtime_error("Hand discontinuity");
+ // Check both clocks as well as the actual projected pad meshes. The
+ // mathematical targets alone cannot catch a gap caused by a bent digit.
+ for(bool left:{true,false}){
+   meeting::Form first(253.,left),middle(259.27,left),end(273.77,left);
+   if((left?end.hook-first.hook:first.hook-end.hook)<.95 ||
+      std::abs(first.pelt-end.pelt)<.85 || middle.robust<.80 ||
+      std::abs(first.opposition-end.opposition)<.95)
+      throw std::runtime_error("The opposing grip sequences did not develop");
+   meeting::Hand h;
+   for(int frame=contactFrame-1;frame<n;frame++){
+     h.t=frame/30.;h.left=left;
+     h.tile.assign(h.W*h.H,{-1.e5,0});
+     h.sculpt();
+     const int edge=(h.H/2)*h.W+h.W-1;
+     bool touches=h.tile[edge].z>-1000 && h.tile[edge-h.W].z>-1000;
+     if(touches!=(frame>=contactFrame))
+       throw std::runtime_error("Fingertip mesh missed the contact plane");
+   }
+ }
+ printf("Both evolving grips align on the same rendered contact plane\n");
  // Subtract two neutral plates to isolate opacity from the changing ink.
  // Test the rendered boundary, including the scan limits. A fixed x=840
  // formerly cut the moving dissolve mid-fade beneath the seal at 0:57.

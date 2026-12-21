@@ -208,6 +208,75 @@ struct Shore : Plate {
    line(q,q+V{1,-2},j%3?0xffda6a:chalk,.68+.74*hash(136+j),glow*(1-v));
   }
  }
+ // Wattle ribs are raised, then thatch is laid in courses from the
+ // eaves upwards, on the land left behind by the flood.
+ void settlement(double t){
+  for(int k:{2,1,0}){
+   double q=t-231.08-(k==1?4.32:1.1*k);
+   if(q<=0)continue;
+   double r=S(0,1.5,q),mat=S(1,3.2,q);
+   double x=k==2?1391:k==1?1210:1304,y=k==2?343:k==1?347:353;
+   push({x,y},k==0?.96:.65);
+   shade(1,.5,61,6,r*.64);
+   V apex={-4.+k*4.,-46.};
+   for(int i=0;i<16;i++){
+    double u=i/15.,p=S(.045*i,.78+i*.045,q);
+    V base={88*u-44,2+4*sin(u*pi)};
+    if(p>0){
+     V peak=lerp(base,apex+V{3-5*u,-6},p);
+     bow(base,lerp(base,peak,.47)+V{7*u-3.5,1},peak,burnt,1.63,p);
+    }
+   }
+   if(mat>0){
+    M({-41,0});Q({-41,0},{-10,11},{42,0});L({37,-16});L({-34,-16});close();
+    grad({-28,-10},{34,10},straw,0x88673e,burnt,mat,.68);
+    M({-7,4});C({-8,-27},{10,-22},{12,4});close();fill(walnut,mat);
+    M({-5,1});C({-7,-18},{9,-18},{9,1});close();
+    fill(0xdd9049,mat*(.67+.18*sin(8.2*t)));
+    for(int i=0;i<71;i++){
+     double u=i/70.,s=hash(i+36);
+     V e={95*u-47+1.3*s,-8+3*sin(u*pi)+5*s};
+     if(i%2==0)line(e+V{0,1},e+V{3*u-2.5,3*s},burnt,1.12,mat*.92);
+     V tip=lerp(e,apex,S(0.17*s,1.,mat));
+     bow(e,lerp(e,tip,.44)+V{12*u-6,0},tip,(i%4==0?0x493722:i%2?0x9d7648:0x7e5c42),2.22,mat);
+     line(e+V{.7,0},lerp(e,tip,.64),straw,.62,mat*(.43+.35*s));
+    }
+    for(int l=0;l<3;l++){
+      double u=.39+l*.22;
+      V a=lerp(V{-48,-8},apex,u),b=lerp(V{48,-8},apex,u);
+      bow(a,lerp(a,b,.5)+V{0,9-6*u},b,walnut,.89,S(u,u+.15,mat));
+    }
+    if(k==0)for(int j=0;j<43;++j){
+      double v=hash(j+327),u=hash(j+694);
+      V pt=apex+V{(v*2-1)*34*(1-u),37*(1-u)};
+      V tuft={(v-.5)*4,2+6*hash(824+j)};
+      line(pt,pt+tuft,j%3?straw:burnt,.58+v,.74*mat);
+    }
+    // Narrow wood smoke unrolls in the land breeze, then dissolves.
+    if(k!=2)for(int i=0;i<34;i++){
+     double age=fract(t*.24+.031*i),w=age*(1-age);
+     V center=apex+V{-40*age+7*sin(10*age-1.5*t)*age,-66*age};
+     shade(center.x,center.y,2+16*age,4+12*age,w*.53*S(2.8,4.9,q),chalk);
+    }
+   }
+   pop();
+  }
+  double camp=S(232.1,233.7,t);
+  if(camp>.002){
+   shade(1244,366,24,4,.54*camp);
+   for(int i=0;i<6;i++){
+    double n=i*2.4+t*9;
+    line({1233+3.*i,366},{1240+2.*i,365+sin(1.8*i)},burnt,3,camp);
+    V pt={1244+cos(n)*4,362};
+    bow(pt,pt+V{sin(n+1)*4,-8},pt+V{cos(n)*4,-12+sin(n)*4},i%3?0xe19030:chalk,2.6,camp*.93);
+   }
+   shade(1244,357,33,38,.37*camp,0xffba4a);
+   for(int i=0;i<11;i++){
+    double f=fract(t*.62+hash(i+734));
+    dot({1244+8*sin(i+t*2)*f-21*f,358.-41*f},.82,.76,chalk,camp*(1-f));
+   }
+  }
+ }
  // Bundles of reeds become a shelter before the first boats arrive.
  void rafters(){
   V eave={402,418};
@@ -272,6 +341,19 @@ struct Shore : Plate {
  }
 };
 
+inline void village(cairo_t*c,double t){
+ double a=W(231,232.1,238.1,242.6,t);
+ if(a<.0001)return;
+ cairo_save(c);cairo_set_tolerance(c,.255);
+ cairo_rectangle(c,852,0,588,456);cairo_clip(c);
+ Shore shore(c,t);
+ cairo_push_group(c);shore.settlement(t);cairo_pop_group_to_source(c);
+ auto* mask=cairo_pattern_create_linear(853,0,914,0);
+ cairo_pattern_add_color_stop_rgba(mask,0,1,1,1,0);
+ cairo_pattern_add_color_stop_rgba(mask,1,1,1,1,a);
+ cairo_mask(c,mask);cairo_pattern_destroy(mask);
+ cairo_restore(c);
+}
 inline void draw(cairo_t*c,double t){
  if(t<=50.82||(t>60.26&&t<126.5)||(t>135.41&&t<160.64)||t>243.03)return;
  cairo_save(c);

@@ -1,4 +1,7 @@
 #include "story.hpp"
+#include "succession.hpp"
+#include "squall.hpp"
+#include "salt.hpp"
 #include "wisdom.h"
 #include "lens.h"
 #include "print.hpp"
@@ -9,6 +12,7 @@
 #include "relics.hpp"
 #include "lineage.hpp"
 #include "meeting.hpp"
+#include "inheritance.hpp"
 using namespace tide;
 cairo_surface_t* compose(cairo_t*c,double t){
  Grade k(t);cairo_save(c);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);cairo_set_line_join(c,CAIRO_LINE_JOIN_ROUND);
@@ -26,11 +30,12 @@ cairo_surface_t* compose(cairo_t*c,double t){
  banks(c,k);sails(c,k);
  seal(c,k);refraction(c,t);trace::whorl(c,t);passage::river(c,t);passage::recovery(c,t);
  lineage::draw(c,t);
- plants::distance(c,t);trace::seam(c,t,1);
- fauna::draw(c,t);
- basebank(c,k);trace::seam(c,t,-1);rail(c,k);relics::draw(c,t);plants::draw(c,t);meteor(c,k);flight::draw(c,t);rain(c,k);
+ brine::draw(c,t);inheritance::draw(c,t);
+ plants::distance(c,t);succession::distance(c,t);trace::seam(c,t,1);
+ fauna::draw(c,t);relics::village(c,t);
+ basebank(c,k);trace::seam(c,t,-1);rail(c,k);relics::draw(c,t);plants::draw(c,t);succession::draw(c,t);meteor(c,k);flight::draw(c,t);rain(c,k);
  pre(c,k);trace::path(c,t);
- flood(c,k);trace::squall(c,t);
+ flood(c,k);squall(c,t);
  wisdom::draw(c,t);meeting::draw(c,t);
  post(c,k);
  if(cairo_status(c)!=CAIRO_STATUS_SUCCESS)abort();
