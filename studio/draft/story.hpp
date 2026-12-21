@@ -88,7 +88,7 @@ void refraction(cairo_t*c,double t){
 }
 void seal(cairo_t*c,const Grade&k){
  double t=k.t;
- double spiral=B(t,0,4.82,9.3,14.71),ocean=B(t,25.61,29.15,34,41),cell=B(t,33,39,45,51);
+ double spiral=B(t,0,4.82,9.3,14.71),ocean=B(t,25.61,29.15,34,41),cell=B(t,39.66,42.88,45,48.02);
  double ice=B(t,135.7,138.55,142.95,143.58),reveal=E(214.6,221,t);
  double bloom=.78*B(t,54.9,57.29,60.82,65.7);
  double tint=.10+.30*ocean+.52*cell+.48*bloom+.58*ice+.81*reveal;

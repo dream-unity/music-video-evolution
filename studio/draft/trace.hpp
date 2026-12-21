@@ -7,14 +7,19 @@ using namespace tide;
 // The whorls rise out of tidal lines on "like it knew my name". Two cores
 // and a triangular junction below them give the ridges their bifurcations.
 inline void whorl(cairo_t*c,double t){
- const double a=B(t,14.02,16.85,19.96,24.12);
+ const double a=B(t,11.47,16.85,19.93,22.26);
  if(a<.001)return;
  cairo_save(c);
  cairo_arc(c,720,197,139,0,tau);cairo_clip(c);
  haze(c,720,197,175,188,pearl,.9*a);
- cairo_translate(c,720,196);cairo_rotate(c,-.27);
+ cairo_translate(c,720,196);
+ // The pressure of the tide deforms a field of wave crests. The first
+ // loop catches on "knew", the second locks into the thumbprint on "name".
+ double out=E(18.15,21.34,t),close=E(13.12,18.10,t);
+ cairo_rotate(c,-.31*close+.43*out);
+
  for(int k=-17;k<=17;k++){
-   double d=k*5.,age=t-13.87-abs(k)*.042;
+   double d=k*5.,age=t-11.47-abs(k)*.042;
    double inked=E(0,2.22,age);if(inked<.002)continue;
    for(int j=0;j<101;j++){
      double v=j*.01;
@@ -22,11 +27,13 @@ inline void whorl(cairo_t*c,double t){
        double x=(v-.5)*200,y=d;
        for(int dir:{-1,1}){
          double u=x-17*dir,q=y-6*dir,r=sqrt(u*u+q*q);
-         double twist=inked*(3.55+.41*dir)*gs(r/47);
+         double torque=E(12.7+.64*dir,17.76+.34*dir,t);
+         double twist=(.49+3.25*torque+.63*out+.41*dir)*gs(r/(42+9*close));
          x=17*dir+u*cos(twist)-q*sin(twist);
          y=6*dir+q*cos(twist)+u*sin(twist);
        }
-       return Pt{.9*x,1.21*y+(6-5*inked)*sin(.07*x+t*1.36)};
+       double curl=sn(.047*x+t*1.3);
+       return Pt{(.96+.13*out)*x+3*out*curl,1.19*y+(9-7*close)*sin(.063*x+t*1.44)+7*out*sn(t*2+.071*y)};
      };
      auto p=ridge(v),q=ridge(v+.01);
      double alpha=a*E(.07,.44,inked-v*.6)*E(1.,.61,sqrt(sq(v*2-1)+sq(d/93)));
@@ -36,6 +43,64 @@ inline void whorl(cairo_t*c,double t){
      if(j%11==0)dab(c,p.x,p.y,1.23,gold,alpha*(.5+.47*sn(j+t*2.3)));
    }
  }
+ cairo_restore(c);
+}
+
+// The helix and the roots share two tips. They part in the germinating
+// seed, fan out below the surface and draw the first nutrients back in.
+inline void descent(cairo_t*c,double t){
+ double a=B(t,32.57,34.96,40.52,44.3);
+ if(a<.002)return;
+ cairo_save(c);cairo_arc(c,720,197,139,0,tau);cairo_clip(c);
+ auto g=cairo_pattern_create_linear(0,126,0,334);
+ cairo_pattern_add_color_stop_rgba(g,0,.24,.16,.09,0);
+ cairo_pattern_add_color_stop_rgba(g,.3,.24,.16,.09,.9*a);
+ cairo_pattern_add_color_stop_rgba(g,1,.073,.12,.14,.96*a);
+ cairo_set_source(c,g);cairo_paint(c);cairo_pattern_destroy(g);
+ for(int i=0;i<270;i++){
+   float x=583+rn(17*i)*277,y=161+rn(i+712)*183;
+   float band=8*sn(.09*x)+20*sn(.017*x);
+   if(y<172+band)continue;
+   seg(c,x,y,x+7*rn(i),y+band*.1,.7+rn(i+112),i%3?0xf6c274:0x130e0b,a*.28);
+ }
+ float draw=E(33.82,38.91,t);
+ for(int k=0;k<11;k++){
+   auto axis=[&](float u){
+     float dx=(k-5)*23.1*powf(u,1.34f)+7*sin(17*u+k)*u;
+     return Pt{720+dx,151+u*(156-abs(k-5)*7.2)+7*sn(.51*k+u*10)*u};
+   };
+   float reach=E(0,.68,draw-.31*rn(11*k));
+   for(int i=0;i<55;i++){
+      float u=i/55.f,v=min(reach,(i+1)/55.f);
+      if(u>=v)break;
+      Pt p=axis(u),q=axis(v);
+      float radius=(1.-u)*(k==5?4.1f:2.65f)+.32f;
+      float pulse=gs((u-1+rem((t-34.28)*.47f+k*.071))*12);
+      seg(c,p.x,p.y,q.x,q.y,radius+1.1,0x281c1c,.83*a);
+      seg(c,p.x,p.y,q.x,q.y,radius,k%2?0xe4aa5f:0xf1d79c,a);
+      if(i>6 && i%5==1){
+        float b=E(0,.2,reach-u);
+        float dir=i%2?1:-1;
+        Pt s{q.x+dir*b*(7+15*rn(7*i+k)),q.y+b*(9+11*rn(17*k+i))};
+        seg(c,p.x,p.y,s.x,s.y,.44+radius*.21,pearl,.72*a*b);
+        seg(c,s.x,s.y,s.x+dir*4*b,s.y+7*b,.52,0xe4aa5f,.79*a*b);
+      }
+      if(i%3==1)dab(c,p.x,p.y,1.9,shine,a*pulse*E(37.54,39.66,t));
+   }
+   Pt q=axis(reach);haze(c,q.x,q.y,12,12,gold,a*(1.-reach));
+ }
+ float shoot=E(37.54,39.66,t);
+ seg(c,720,152,717,151-66*shoot,3.7,0x465527,a*shoot);
+ for(int s:{-1,1}){
+   double y=152-60*shoot;
+   cairo_move_to(c,718,y);cairo_curve_to(c,719+s*17*shoot,y-22*shoot,719+s*25*shoot,y-19*shoot,719+s*47*shoot,y-24*shoot);
+   cairo_curve_to(c,719+s*31*shoot,y-2*shoot,719+s*21*shoot,y+2*shoot,718,y);
+   ink(c,s<0?0x879640:0x4f6739,a);cairo_fill_preserve(c);ink(c,0x544022,.9*a);cairo_set_line_width(c,.93);cairo_stroke(c);
+   seg(c,718,y,719+s*39*shoot,y-20*shoot,1.15,pearl,a);
+ }
+ oval(c,720,151,9+4*draw,6,0x583816,.96*a);
+ oval(c,719,149,7+3*draw,3,0xe7a33f,.92*a);
+ spark(c,717,151-66*shoot,13,a*gs((t-39.66)*2.3));
  cairo_restore(c);
 }
 

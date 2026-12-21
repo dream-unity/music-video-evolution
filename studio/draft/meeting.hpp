@@ -1,7 +1,7 @@
 #pragma once
 #include "common.hpp"
 
-// Two time-lapses run in opposite directions. Both skeletons solve from
+// Two related time-lapses, staggered by the sung phrases. Both arms solve from
 // the pad back to the wrist so the proportions can still change at contact.
 namespace meeting {
 constexpr double piMeeting=3.14159265358979323846, meetTime=267;
@@ -14,37 +14,38 @@ inline double salt(unsigned n){
  return (n^(n>>15))*2.3283064365386963e-10;
 }
 inline double bend(double t){return ease(253.9,255.9,t)*ease(259.45,257.21,t);}
-// The stages are an anatomical metaphor for changes in grip, not a
-// sequence of fossil measurements. The two clocks begin on different
-// vocal entries, pass each other on "free" and keep going under the tree.
+// The seal revisits the fin-to-limb motif on two different clocks.
+// A visual comparison of homologous structures across branches, not a
+// reconstruction of a specific ancestral animal or a linear fossil record.
 struct Form {
- double past,hook,opposition,pelt,robust,cloth;
+ double past,hook,opposition,pelt,robust,cloth,fan,web,spread,swim;
  explicit Form(double t=0,bool left=true){
-   double u=left?t:t-1.82*ease(262.,250.85,t);
-   double phase=.18*ease(248.31,254.97,u)+.28*ease(253.6,259.27,u)
-               +.27*ease(257.59,262.56,u)+.19*ease(261.55,267.,u)
-               +.08*ease(266.22,273.77,u);
-   past=left?phase:1-phase;
-   // The compact, strong intermediate grip precedes the long hooked digits
-   // on one side, and follows them on the other side.
-   hook=ease(.39,1,past);
-   opposition=1-ease(.27,.89,past);
-   pelt=ease(.28,.96,past);
-   robust=ease(.02,.37,past)*ease(.81,.46,past);
-   cloth=1-ease(.02,.28,past);
+   // The lag gradually increases so that different grips are opposed
+   // at first contact. The other hand catches up under the growing tree.
+   const double u=left?t:t-1.61-3.94*ease(255.88,267.,t);
+   past=1-ease(248.31,269.16,u);
+   fan=1-ease(250.85,255.88,u);
+   web=1-ease(252.42,257.59,u);
+   spread=1-ease(254.78,259.27,u);
+   swim=1-ease(251.86,257.21,u);
+   hook=ease(255.88,259.27,u)*ease(265.59,261.55,u);
+   opposition=ease(260.34,266.22,u);
+   pelt=ease(255.57,259.27,u)*ease(267.3,261.55,u);
+   robust=ease(259.27,262.56,u)*ease(267.68,263.84,u);
+   cloth=left?ease(265.59,269.16,u):0.;
  }
 };
 inline Pt tip(double t,bool left){
- const double u=left?t:t-1.82*ease(262,253,t);
- const double start=1-ease(247.28,253,u),take=1-ease(254.97,261.55,u);
+ const double u=left?t:t-1.61*ease(262,253,t);
+ const double start=1-ease(247.28,250.85,u),take=1-ease(254.97,261.55,u);
  // Approach the contact plane at a small non-zero speed. Easing all
  // the way to zero would merge the two edges several frames early.
  const double close=std::clamp((t-265.09)/(meetTime-265.09),0.,1.);
  const double reach=1-ease(261.55,264.3,t),last=1-close*close*(1.43-.43*close);
  const double tide=bend(t),a=left?1:-1;
- double x=start*104+take*(left?15:18)+tide*(left?10:7)+reach*13+
+ double x=start*101+take*(left?15:18)+tide*(left?10:7)+reach*13+
            (left?6.:8.)*last;
- double y=a*(17*start+7*take+9*reach)+tide*(left?32:17)+
+ double y=a*(17*start+7*take+9*reach)+tide*(left?28:18)+
           (a*2.2+1.32*sin(1.46*t+a)+.31*sin(4*t))*last;
  return {centre.x-a*x,centre.y+y};
 }
@@ -153,6 +154,9 @@ struct Hand {
        light+=ease(-11,46,x)*ease(104,91,x)*(13*crest-4*cos(3.*j));
        light+=3*sin(.1*x+2*j);
        light-=form.pelt*ease(118,19,x)*63;
+       // Scallop the overlapping scales, fixed in lobe coordinates.
+       double cut=sin(.34*x+2.21*cos(1.63*j));
+       light+=form.swim*(19*cos(1.63*j)-54*ease(.6,.94,cut));
      }else if(digit==cuff){
        light=144+68*d+36*sin(.4*rings[i].c.x+3.*j)+17*cos(2.3*j);
      }else if(digit>=0){
@@ -162,7 +166,8 @@ struct Hand {
        if(r<1.62){
          double nail=166+45*glint+15*hot+11*cos(2.6*w);
          if(u>.53)nail+=28;
-         light=r<1?.32*light+.68*nail:light-79.;
+         double end=r<1?.32*light+.68*nail:light-79.;
+         light+= (end-light)*(1.-form.spread);
        }
        // Three skin creases over the second joint. Their positions stay
        // attached to the neighbouring rings through each flexion.
@@ -238,14 +243,23 @@ struct Hand {
    // thumb and fingers follow independent transitions on the same clock.
    form=Form(t,left);
    const double hook=form.hook,strong=form.robust,op=form.opposition;
+   double fan=form.fan,webbing=form.web,spread=form.spread;
    double b=bend(t),free=ease(257.21,260.9,t),open=ease(left?248.31:250.85,left?253:254.97,t);
    double reach=ease(261.55,266.87,t),resonance=ease(267,271.77,t);
    double cycle=sin(1.51*t+(left?0:2)),wag=sin(.82*t-.7);
-   unit=.566-.021*hook+.012*strong;
+   unit=.623-.067*hook+.012*strong-.102*spread-.065*fan;
+   // The pectoral lobes pitch across the swell and roll onto land.
+   // The long middle rays fan out behind the forward ray.
+   double beat=sin(1.79*t+(left?.52:2.45));
+   auto adapt=[](double a,double b,double v){return a+v*(b-a);};
    angle=(left?-.215:.301)+.014*cycle+.12*b-.067*free+.021*resonance;
    roll=.632-.24*hook-.21*b+.13*free-.091*reach+.024*wag+.078*strong;
    tilt=-.116+.069*hook+.016*wag+.04*b;
+   angle=adapt(angle,(left?-.37:-.12)+.112*beat+.23*b,spread);
+   roll=adapt(roll,.14+.21*beat+.29*b,spread);
+   tilt=adapt(tilt,-.09+.067*cycle,spread);
    double wrist=(left?-.235:.092)+.09*b+.14*free-.15*reach-.023*cycle;
+   wrist=adapt(wrist,.084*wag,spread);
    auto arm=[&](double x){return V{x,-1+wrist*x,-1-x*(.06+.06*hook)};};
    std::vector<Knot> palm={
      {arm(-160),46,41},{arm(-121),41,38},{arm(-95),37,34},
@@ -258,6 +272,9 @@ struct Hand {
      double u=ease(99,46,k.c.x);
      k.width*=1+(.196*hook+.124*strong)*u;
      k.height*=1+(.244*hook+.149*strong)*u;
+     double base=ease(5,89,k.c.x);
+     k.width*=1-fan*(.34+.27*base);
+     k.height*=1-fan*(.18+.46*base);
    }
    const double len[5][3]={{42,24,12},{46,27,13},{44,24,12},{34,19,10},{36,30,15}};
    const V root[5]={{94,-29,.4},{99,-9,.5},{96,10,-1},{89,27,-2.6},{25,-22,-7}};
@@ -268,13 +285,25 @@ struct Hand {
      auto &list=tubes[f];
      bool thumb=f==4;
      double rad=(f==3?7.69:f==4?11.68:9.09)*(1+.106*strong+(thumb?-.086:.085)*hook);
+     rad=adapt(rad,6.22-.12*f,spread);
+     rad=adapt(rad,2.84,fan);
      double stress=(1-open)*.39+b*.88+(1-free)*.15;
      double release=ease(257.21+.19*f,259.27+.28*f,t);
      double fold=(f==0?.218+.25*stress-.13*free+(.095*hook-.091)*reach:
              .553+.074*f+.174*b-.317*release+.221*reach+.030*cycle
                 +.148*hook+.074*strong-.058*resonance);
+     // A deeper curl keeps the other three fingertips tucked
+     // clear of the shared centre plane as the index reaches out.
+     if(!thumb&&f>0&&left)fold+=.213*ease(260.2,265.09,t);
      double stretch=thumb?.788+.247*op:1+.193*hook-.037*strong;
-     V from=root[f];double yaw;
+     // The radial edge is the last one to fold into the thumb.
+     int order=thumb?0:f+1;
+     double ray=(order-2)*.5;
+     V from=mix(root[f],{89-10*ray*ray,ray*(33-19*fan)-1.,-.9},spread);
+     double yaw;
+     double length=thumb?81:len[f][0]+len[f][1]+len[f][2];
+     stretch=adapt(stretch,(64-10*abs(ray))/length,spread);
+     stretch=adapt(stretch,(129-38*ray*ray+14*ray)/length,fan);
      if(f==0)yaw=-.095+.036*b+.066*reach;
      else if(thumb)yaw=-1.275+.114*op+.070*stress-.04*reach+.046*wag;
      else yaw=(f-1.5)*(.073+.094*(release-reach)+.081*(1-release)*hook)+.019*wag;
@@ -289,6 +318,9 @@ struct Hand {
          flex=(j==0?.083:j==1?-.298:-.242)+.147*stress+.039*cycle+.059*op;
          yaw+=j==0?0:j==1?.447+.137*op:.241;
        }
+       double ripple=.086*sin(1.95*t+.5*j-.8*ray+(left?0:1.32));
+       yaw=adapt(yaw,ray*(.5+.24*fan)+.045*fan+.068*b+.086*fan*j,spread);
+       flex=adapt(flex,.132+b*.12+.021*j+form.swim*ripple*(j+1),spread);
        V axis={cos(flex)*cos(yaw),cos(flex)*sin(yaw),-sin(flex)};
        V next=from+axis*(stretch*len[f][j]);
        auto section=[&](double value,double r,double color){
@@ -324,6 +356,37 @@ struct Hand {
        anch=V{x-r*unit*scale,y,0}-rotate(from)*(unit*scale);
      }
    }
+   if(webbing>.0001){
+     // Ribbed membranes are meshed between the flexing rays, including
+     // their distal joints. The rim recedes independently along each
+     // ray to expose the digits. No cross-fades or doubled outlines.
+     auto section=[&](int i,double p){
+       const auto &ray=tubes[i?i-1:4];
+       double x=2+15.*p;
+       int k=int(x);
+       return mix(ray[k].c,ray[k+1].c,x-k);
+     };
+     for(int n=0;n<4;n++){
+       constexpr int nx=32,ny=25;
+       Vertex prev[nx+1];
+       for(int y=0;y<=ny;y++){
+         Vertex last{},corner{};
+         for(int x=0;x<=nx;x++){
+           double u=x/double(nx),r=y/double(ny);
+           double bow=sin(piMeeting*u);
+           double v=webbing*r*(.995-.18*bow*(1-.59*fan));
+           V p=mix(section(n,v), section(n+1,v),u);
+           double pleat=cos(u*10*piMeeting);
+           p.z+=bow*(.57+1.6*beat-2*r)+v*pleat*.86;
+           double light=109+47*pleat+49*v+13*sin(14*v+u+2*n)-17*bow+40*(y==ny)+47*ease(.86,1,sin(9*v+1.3*n+u));
+           Vertex q{loc(p),light};
+           if(x&&y){triangle(corner,last,q);triangle(corner,prev[x],q);}
+           if(y)corner=prev[x];
+           prev[x]=last=q;
+         }
+       }
+     }
+   }
    {
      // The web between thumb and index follows the first metacarpal.
      const V base=tubes[4][9].c;
@@ -338,6 +401,10 @@ struct Hand {
        {mix(base,seam,.88),8,6,-12},
        {seam+V{8,0,1},4,4,-6}
      };
+     for(auto &k:thenar){
+       k.c=mix(k.c,V{84,-9,0},spread);
+       k.height*=1-.86*spread;k.width*=1-.86*spread;
+     }
      loft(thenar,web);
    }
    loft(palm,dorsum);
@@ -384,7 +451,12 @@ struct Hand {
      v-=ease(248,38,v)*(42*ease(.47,.91,incise)+25*ease(.71,.96,cross)-15);
      double amber=std::clamp(v*(255.-v)*.000061,0.,1.);
      auto byte=[&](double v){return unsigned(std::clamp(v,0.,255.)*weight*.25+.5);};
-     *dst++=(byte(255)<<24)|(byte(20+.916*v+31*amber)<<16)|(byte(12+.873*v+5*amber)<<8)|byte(10+.794*v-4*amber);
+     double wet=form.swim;
+     double r=20+.916*v+31*amber,g=12+.873*v+5*amber,b=10+.794*v-4*amber;
+     r+=wet*(.855*v-31*amber-r);
+     g+=wet*(21+.91*v+10*amber-g);
+     b+=wet*(34+.813*v+18*amber-b);
+     *dst++=(byte(255)<<24)|(byte(r)<<16)|(byte(g)<<8)|byte(b);
    }
    cairo_surface_mark_dirty(plate);
  }
@@ -407,7 +479,7 @@ inline void draw(cairo_t*c,double t){
  static thread_local Hand hand;
  cairo_save(c);cairo_arc(c,centre.x,centre.y,142.5,0,2*piMeeting);cairo_clip(c);
  hand.paint(c,t,true,ease(247.28,249.5,t));
- hand.paint(c,t,false,ease(250,252.18,t));
+ hand.paint(c,t,false,ease(248.89,251.11,t));
  cairo_restore(c);
 }
 }

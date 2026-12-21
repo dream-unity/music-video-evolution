@@ -3,6 +3,7 @@
 #include "meeting.hpp"
 #include "lineage.hpp"
 #include "print.hpp"
+#include "orogeny.hpp"
 #include <stdexcept>
 
 int main(){
@@ -40,7 +41,7 @@ int main(){
        throw std::runtime_error("Nonfinite fingertip");
      maxTravel=std::max(maxTravel,hypot(now.x-prev.x,now.y-prev.y));
      meeting::Form grip(t,side),before((i-1)/30.,side);
-     double step=(grip.past-before.past)*(side?1:-1);
+     double step=before.past-grip.past;
      if(!std::isfinite(step)||step<-.000001||step>.008)
        throw std::runtime_error("Hand evolution reversed or skipped a stage");
    }
@@ -59,11 +60,16 @@ int main(){
  // Check both clocks as well as the actual projected pad meshes. The
  // mathematical targets alone cannot catch a gap caused by a bent digit.
  for(bool left:{true,false}){
-   meeting::Form first(253.,left),middle(259.27,left),end(273.77,left);
-   if((left?end.hook-first.hook:first.hook-end.hook)<.95 ||
-      std::abs(first.pelt-end.pelt)<.85 || middle.robust<.80 ||
-      std::abs(first.opposition-end.opposition)<.95)
-      throw std::runtime_error("The opposing grip sequences did not develop");
+   const double lag=left?0.:5.55;
+   meeting::Form first(250.85,left),middle(left?259.27:264.1,left);
+   meeting::Form strong(263.5+lag,left),end(269.16+lag,left);
+   if(first.fan<.99||first.web<.99||first.pelt>.01||middle.web>.01||
+      middle.hook<.89||middle.pelt<.89||strong.robust<.98||
+      end.pelt>.01||end.robust>.01||end.opposition<.99)
+     throw std::runtime_error("Incomplete fin, web, climbing or manual study");
+   if(meeting::Form(267.,left).pelt>(left?.05:1.)||
+      (!left&&meeting::Form(267.,left).pelt<.9))
+     throw std::runtime_error("Lost the offset between the two anatomical clocks");
    meeting::Hand h;
    for(int frame=contactFrame-1;frame<n;frame++){
      h.t=frame/30.;h.left=left;
@@ -71,6 +77,9 @@ int main(){
      h.sculpt();
      const int edge=(h.H/2)*h.W+h.W-1;
      bool touches=h.tile[edge].z>-1000 && h.tile[edge-h.W].z>-1000;
+     for(int y=0;y<h.H;y++)
+       if(std::abs(y-h.H/2)>15&&h.tile[y*h.W+h.W-1].z>-1000)
+         throw std::runtime_error("Another digit crossed the centre plane");
      if(touches!=(frame>=contactFrame))
        throw std::runtime_error("Fingertip mesh missed the contact plane");
    }
@@ -103,11 +112,32 @@ int main(){
  // principal events out of sequence to guard against history dependence.
  {
    if(tide::Grade(24).rain<.95 || tide::Grade(43.9).tide<.85 ||
-      tide::Grade(105.84).moon<.99 || tide::Grade(143.15).impact<.98 ||
+      tide::Grade(105.84).moon<.99 || tide::Grade(142.90).impact<.99 ||
+      tide::Grade(142.76).impact>.001 || tide::Grade(143.15).impact>.68 ||
+      tide::Grade(143.15).impact<.66 ||
       tide::Grade(146.6).ash<.99 || tide::Grade(179).glacier<.99 ||
       tide::Grade(195.62).rain<.74 || tide::Grade(195.62).tide<.96 ||
       tide::Grade(205).rain>.01 || tide::Grade(271.77).finale<.99)
       throw std::runtime_error("Weather and lyric cues drifted");
+ }
+ // On the locked tripod the old western range wears down, a younger
+ // eastern crest overtakes it, and the last glaciation cuts the pass.
+ {
+   auto terrain=[](double sec){return massif::Cycle(tide::Grade(sec));};
+   if(terrain(1).west-terrain(34.28).west<.62 ||
+      terrain(65).east-terrain(34.28).east<.56 ||
+      terrain(114).east<terrain(114).west ||
+      terrain(143).cut-terrain(116).cut<.44 ||
+      terrain(177).ice<.97 || terrain(197).wet<.8)
+      throw std::runtime_error("Lost a major landform or runoff phase");
+   double prev=0;
+   for(int f=0;f<n;f++){
+      auto cycle=terrain(f/30.);
+      if(f>0 && std::abs(cycle.west-prev)>.005)
+         throw std::runtime_error("Discontinuous crest");
+      prev=cycle.west;
+   }
+   printf("Western erosion, eastern uplift, incision, ice and runoff verified\n");
  }
  printf("%d locked views, maximum finger travel %.3f px/frame, %d contact frames with %.4f px separation\n",n,maxTravel,n-contactFrame,maxSeparation);
 }

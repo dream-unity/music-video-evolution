@@ -176,6 +176,116 @@ inline void appendage(cairo_t*c,double t){
  }
  cairo_restore(c);
 }
+// A fossil impression within the rings of the pine. The two lobes unfold
+// on independent hinges. Their forking veins anticipate the five rays
+// at the end of the song. The amber repair is a metaphor for the lyric.
+inline void impression(cairo_t*c,double t){
+ double life=B(t,118.62,120.35,134.71,137.28);
+ if(life<.001)return;
+ double stem=E(118.62,121.58,t),sun=E(124.2,128.54,t);
+ double breakage=E(126.96,128.71,t),lift=E(134.71,137.6,t);
+ double mend=E(130.03,133.36,t);
+ cairo_save(c);
+ haze(c,0,-16,160,158,0x452e17,.44*life);
+ cairo_translate(c,9*sn(1.3*t)*lift,118*(1-stem)-188*lift);
+ cairo_rotate(c,-.13+.17*sn(.78*t)+.46*lift);
+ auto stalk=[&](double u) {
+   return Pt{-40*(1-u)+17*sn(u*4.2)*sn(t*.78),132-75*u};
+ };
+ for(int i=0;i<38;++i){
+   auto p=stalk(stem*i/38),q=stalk(stem*(i+1)/38);
+   link(c,p,q,4.9-i*.036,0x47331a,life);
+   link(c,p,q,3.6-i*.036,0xb4853e,life);
+   link(c,{p.x-1,p.y},{q.x-1,q.y},.87,pearl,life);
+ }
+ Pt base=stalk(stem);
+ cairo_translate(c,base.x,base.y);
+ double baseWind=.018*sn(1.72*t);
+ for(int dir:{-1,1}){
+   double length=E(120.72+dir*.21,124.9+dir*.32,t);
+   if(length<.001)continue;
+   double furl=E(121.52+dir*.36,125.79+dir*.37,t);
+   double op=life*E(.02,.25,length);
+   auto tissue=[&](double u,double v){
+     // A deeply notched centre, scallops and more shallow edge clefts.
+     double cleft=24*gs(39*(u-.47))+12*gs(55*(u-.84));
+     double radius=length*(136+17*sn(u*3.74)-47*sq(u)-40*gs(10*u)
+                          +2.9*sn(u*24+dir)+1.3*sn(u*78)+.74*sn(u*145)-cleft);
+     double a=(.21+1.17*furl)*u + (.04+.12*(1-furl))*(1-u)
+           +.056*v*sn(7*u+.83*t)+.074*sq(v)*sn(1.7*t+dir*u*4)+baseWind;
+     double ry=radius*v;
+     return Pt{dir*(ry*sin(a)+v*v*9*sn(3.7*u+t*.76)),
+         -ry*cos(a)+13*v*v*(1.-furl)*sn(u*9)+2*v*sn(u*31+1.66*t)};
+   };
+   auto outline=[&]{
+     cairo_move_to(c,0,0);
+     for(int i=1;i<=22;i++){auto p=tissue(0,i/22.);cairo_line_to(c,p.x,p.y);}
+     for(int i=1;i<=181;i++){auto p=tissue(i/181.,1);cairo_line_to(c,p.x,p.y);}
+     for(int i=21;i>=0;i--){auto p=tissue(1,i/22.);cairo_line_to(c,p.x,p.y);}
+     cairo_close_path(c);
+   };
+   outline();
+   auto *g=cairo_pattern_create_linear(0,0,23*dir,-145*length);
+   auto tone=[&](double p,int summer,int autumn){
+     auto channel=[&](int n){return ler((summer>>n)&255,(autumn>>n)&255,sun)/255.;};
+     cairo_pattern_add_color_stop_rgba(g,p,channel(16),channel(8),channel(0),.98*op);
+   };
+   tone(0,0x655027,0x704713);tone(.31,0x7c8845,0xc5781d);
+   tone(.61,0x9caa61,0xe9ae3c);tone(.91,0xb5ac4e,0xf5dc78);
+   tone(1,0x776525,0xc88325);
+   cairo_set_source(c,g);cairo_fill_preserve(c);cairo_pattern_destroy(g);
+   ink(c,0x52341a,.92*op);cairo_set_line_width(c,1.17);cairo_stroke_preserve(c);
+   cairo_save(c);cairo_clip(c);
+   // Each fork inherits the parent vessel's angle. Secondary veins
+   // diverge later, with the youngest strands reaching the lip last.
+   for(int i=0;i<96;i++){
+     double u=(i+.5)/96.,lit=sn(19*u+t*1.32+dir)+.32*sn(32*u-t*1.7);
+     double age=E(121.4,126.6,t-.98*u);
+     double complete=(1+age+length)/3;
+     if(i%2==1)complete=length*age;
+     double count=floor(96*u/8);
+     double d=(count+.5)/12.;
+     for(int j=0;j<=21;j++){
+       double v=complete*j/21.;
+       double dirn=ler(d,u,E(.13,.71,v));
+       auto p=tissue(dirn,v);
+       cairo_line_to(c,p.x,p.y);
+     }
+     ink(c,i%2?0xffed9b:0x442f13,(i%2?.82:.53)*op*(.66+.27*lit));
+     cairo_set_line_width(c,(i%8==0?.97:.59));cairo_stroke(c);
+   }
+   for(int j=0;j<236;++j){
+     double theta=rn(89*j+174),r=.26+.74*rn(641*j);
+     auto p=tissue(theta,r);
+     dab(c,p.x,p.y,.29+.78*rn(11*j+61),j%4?0xfde9a1:0x77310d,op*.74);
+   }
+   // A rough fault runs inward from the edge. Light advances in the
+   // opposite direction on 'gentler hand' and pools in its branches.
+   if(dir==1&&breakage>.001){
+     Pt last=tissue(.47,1.);
+     for(int j=1;j<=44;++j){
+       double v=j/44.,depth=1-.79*v;
+       auto p=tissue(.47+.035*R(j+172)+.129*sn(6.81*v),depth);
+       double f=op*E(-.04,.04,breakage-v),golden=E(-.049,.05,mend-1+v);
+       double width=(1.81+4.58*depth)*(.77+.34*R(j+735));
+       link(c,last,p,width+.91,0x4a2d17,f);
+       link(c,last,p,width,0xffc435,f*golden);
+       link(c,last,p,width*.43,0xffffce,f*golden);
+       if(j%5==2){
+         auto side=tissue(.47+.23*R(j+81)+.16*sn(6.81*v),max(.1,depth-.13));
+         link(c,p,side,1.42,0x4a2d17,f);
+         link(c,p,side,.94,pearl,f*golden);
+       }
+       double bright=gs(18*(mend-1+v))*E(129.92,130.27,t)*E(134.27,133.36,t);
+       haze(c,p.x,p.y,23,24,gold,f*.66*bright);
+       if(j%3==2)spark(c,p.x,p.y,5.7,f*bright);
+       last=p;
+     }
+   }
+   cairo_restore(c);
+ }
+ cairo_restore(c);
+}
 // A quill is built from the shaft outwards, with hundreds of individual
 // barbs. The light surviving the impact becomes a flying bird's plumage.
 inline void feather(cairo_t*c,double t){
@@ -255,7 +365,7 @@ inline void hearth(cairo_t*c,double t){
  for(bool first:{true,false}){
    double lit=first?left:right;if(lit<.001)continue;
    double reach=first?hold:warmth;
-   double clock=first?259.27+3.74*reach:257.21+4.6*reach;
+   double clock=first?261.55+3.74*reach:266.22+4.6*reach;
    auto mark=meeting::tip(clock,first);
    cairo_save(c);
    double u=first?(-92+72*hold):(98-69*warmth);
@@ -269,10 +379,10 @@ inline void hearth(cairo_t*c,double t){
  cairo_restore(c);
 }
 inline void draw(cairo_t*c,double t){
- if(t<43.49||(t>52.31&&t<59.86)||(t>101.72&&t<165.36)||(t>190.16&&t<204.24)||t>212.96)return;
+ if(t<43.49||(t>52.31&&t<59.86)||(t>101.72&&t<118.62)||(t>137.28&&t<165.36)||(t>190.16&&t<204.24)||t>212.96)return;
  cairo_save(c);cairo_translate(c,720,197);
  cairo_arc(c,0,0,138,0,tau);cairo_clip(c);
- core(c,t);shell(c,t);appendage(c,t);feather(c,t);hearth(c,t);
+ core(c,t);shell(c,t);appendage(c,t);impression(c,t);feather(c,t);hearth(c,t);
  cairo_restore(c);
 }
 }

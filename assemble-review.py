@@ -29,9 +29,11 @@ def assemble(environment, life, recording, destination):
     for path in INPUTS:
         files[path] = recording / path
     for path in ("studio/draft/salt.hpp", "studio/draft/succession.hpp",
-                 "studio/draft/inheritance.hpp"):
+                 "studio/draft/inheritance.hpp", "studio/draft/littoral.hpp",
+                 "studio/draft/orogeny.hpp", "studio/draft/terrace.hpp",
+                 "studio/draft/botany.hpp", "studio/draft/menagerie.hpp"):
         if path not in files:
-            raise ValueError(f"Use matching deep-time revisions. Missing {path}")
+            raise ValueError(f"Use matching Changing Shore revisions. Missing {path}")
     for source in files.values():
         if not source.is_file() or source.is_symlink():
             raise ValueError(f"Missing or indirect source {source}")
@@ -39,22 +41,11 @@ def assemble(environment, life, recording, destination):
     for path, source in files.items():
         (out/path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, out/path)
-    # Only this local review copy carries the new chapter and edition labels.
+    # Chapter data and the optional close-up controls belong to Evolution.
     review = out / "studio/review.cjs"
-    text = review.read_text()
-    for old, new in (
-        ("Release cut", "Deep time draft"), ("The Living Shore · III", "Deep time · Draft"),
-        ("Names in the tide',15", "A single breath',15.15"), ("Salt & rain',23", "Salt & rain',20.24"),
-        ("First seas',63", "First seas',68.17"), ("Landfall',88", "Fin to limb',86.4"),
-        ("Age of giants',119", "Age of giants',119.5"), ("Impact',143.6", "Impact',143.73"),
-        ("New life',157", "After the ash',157"), ("Ice age',182", "The last million years',178.4"),
-        ("Wood & flame',210", "Wood & flame',211.04"), ("The branching tree',228", "The branching tree',233.4"),
-        ("The present',246", "The present',245.4"), ("The meeting',273.9", "The meeting',274.57"),
-    ):
-        if text.count(old) != 1:
-            raise ValueError(f"Unexpected review template near {old}")
-        text = text.replace(old, new)
-    review.write_text(text)
+    if "require('./chapters.json')" not in review.read_text():
+        raise ValueError("Use the matching Changing Shore release of music-video")
+    subprocess.run(["node", str(out/"studio/inspect-time.cjs"), str(review)], check=True)
     print(f"{len(files)} distinct inputs. Build in {out/'studio/draft'}")
 
 if __name__ == "__main__":
