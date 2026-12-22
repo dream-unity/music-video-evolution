@@ -33,6 +33,15 @@ int main(){
  if(engraving::posterOpacity(0)!=1 || engraving::posterOpacity(1./30)>.95 ||
     engraving::posterOpacity(.5)>.25 || engraving::posterOpacity(1)!=0)
    throw std::runtime_error("Opening plate is delayed or misregistered");
+ // Both inked bodies and their wing tips must clear the developing sky.
+ // Points are in the 1440 x 536 engraving coordinates.
+ for(Pt q: {Pt{946,136},Pt{967,127},Pt{986,115},
+            Pt{999,98},Pt{1030,91},Pt{1059,73}}){
+   if(tide::flightInk(q.x,q.y)<.96f)
+     throw std::runtime_error("The print leaves a second pair of gulls");
+ }
+ if(tide::flightInk(1030,50)>0 || tide::flightInk(970,150)>0)
+   throw std::runtime_error("Takeoff mask reaches clear sky");
  for(int i=0;i<n;i++){
    double t=i/30.;
    lineage::Sequence pose(t);
