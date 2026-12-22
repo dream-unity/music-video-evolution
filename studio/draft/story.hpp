@@ -95,8 +95,12 @@ void seal(cairo_t*c,const Grade&k){
  cairo_save(c);cairo_arc(c,720,197,140.8,0,tau);cairo_clip(c);
  dab(c,720,197,144,0xfff1cc,tint);
  if(spiral>.001){
-   dab(c,720,197,143,0x4c5561,.90*spiral);
-   haze(c,720,197,175,175,0xfed292,spiral*.99);
+   // Return the dark field to the print ahead of the last stars. A
+   // translucent grey field lingering over the inscription obscured the
+   // narrow double strokes just as the first sung line came in.
+   double sky=spiral*(1-.72*E(9.3,12.7,t)*(1-spiral));
+   dab(c,720,197,143,0x4c5561,.90*sky);
+   haze(c,720,197,175,175,0xfed292,sky*.99);
    for(int i=0;i<1730;i++){
      double v=rn(i*8+2),r=137*pow(v,.88),z=rn(i*8+1);
      double a=t*(.116+.19*(1-v))+8.54*pow(v,.59)+tau*(i%3)/3+R(8*i+3)*(.14+.53*z*z);
@@ -106,7 +110,7 @@ void seal(cairo_t*c,const Grade&k){
      if(i%68==0)spark(c,x,y,4+r*.02,g,shine);
      else dab(c,x,y,.32+1.56*pow(z,5),i%7?pearl:gold,g);
    }
-   haze(c,720,197,81,81,pearl,spiral);haze(c,720,197,36,36,shine,spiral);
+   haze(c,720,197,81,81,pearl,sky);haze(c,720,197,36,36,shine,sky);
  }
  if(ocean>.01){
   // Microscopic rosettes divide as the first shoals gather.

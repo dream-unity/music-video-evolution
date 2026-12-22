@@ -4,6 +4,8 @@
 #include "lineage.hpp"
 #include "print.hpp"
 #include "orogeny.hpp"
+#include "coastline.hpp"
+#include "passage.hpp"
 #include <stdexcept>
 
 int main(){
@@ -11,6 +13,20 @@ int main(){
  constexpr int contactFrame = 267 * 30;
  static_assert(lens::width >= 1920 && lens::height >= 1080);
  static_assert(lens::width*45 == lens::height*121);
+ // Check the pine engraving in the same coordinate system as its
+ // 138-unit inner rim. Leave both the outer stroke and every channel
+ // between consecutive years visible at output resolution.
+ for(int j=0;j<960;j++){
+   double a=tide::tau*j/960.;
+   Pt prev{710,203};
+   for(int i=1;i<=33;i++){
+     Pt p=passage::grain(i,a);
+     double gap=(p.x-prev.x)*cos(a)+(p.y-prev.y)*sin(a);
+     if(gap<1.4 || hypot(p.x-720,p.y-197)>138.)
+       throw std::runtime_error("Pine rings cross or are clipped by the seal");
+     prev=p;
+   }
+ }
  double maxTravel=0,maxSeparation=0;
  int visible=0,stable[4]={};
  double lastStage=-1,previousOpacity=0;

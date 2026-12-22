@@ -11,7 +11,10 @@ inline void whorl(cairo_t*c,double t){
  if(a<.001)return;
  cairo_save(c);
  cairo_arc(c,720,197,139,0,tau);cairo_clip(c);
- haze(c,720,197,175,188,pearl,.9*a);
+ // Use an unbroken light field under the print so its fine valleys
+ // remain legible as the three engraved circles give way.
+ dab(c,720,197,142,0xf5e5c8,.98*a);
+ haze(c,720,197,175,188,pearl,.69*a);
  cairo_translate(c,720,196);
  // The pressure of the tide deforms a field of wave crests. The first
  // loop catches on "knew", the second locks into the thumbprint on "name".
@@ -21,9 +24,7 @@ inline void whorl(cairo_t*c,double t){
  for(int k=-17;k<=17;k++){
    double d=k*5.,age=t-11.47-abs(k)*.042;
    double inked=E(0,2.22,age);if(inked<.002)continue;
-   for(int j=0;j<101;j++){
-     double v=j*.01;
-     auto ridge=[&](double v){
+   auto ridge=[&](double v){
        double x=(v-.5)*200,y=d;
        for(int dir:{-1,1}){
          double u=x-17*dir,q=y-6*dir,r=sqrt(u*u+q*q);
@@ -34,13 +35,32 @@ inline void whorl(cairo_t*c,double t){
        }
        double curl=sn(.047*x+t*1.3);
        return Pt{(.96+.13*out)*x+3*out*curl,1.19*y+(9-7*close)*sin(.063*x+t*1.44)+7*out*sn(t*2+.071*y)};
-     };
-     auto p=ridge(v),q=ridge(v+.01);
-     double alpha=a*E(.07,.44,inked-v*.6)*E(1.,.61,sqrt(sq(v*2-1)+sq(d/93)));
-     alpha*=.73+.17*sn(j*.53+k*3.5);
-     seg(c,p.x,p.y,q.x,q.y,1.7+sn(.41*j+k)*.31,0x654123,alpha);
-     seg(c,p.x,p.y-1,q.x,q.y-1,.62,shine,.86*alpha);
-     if(j%11==0)dab(c,p.x,p.y,1.23,gold,alpha*(.5+.47*sn(j+t*2.3)));
+   };
+   // A single stroke per ridge avoids the dark dots caused by repeated
+   // translucent caps, especially where the strands bend back together.
+   auto pressure=[&](double v){
+     return a*E(.07,.44,inked-v*.6)*E(1.,.61,sqrt(sq(v*2-1)+sq(d/93)));
+   };
+   Pt points[241];
+   for(int j=0;j<=240;j++)points[j]=ridge(j/240.);
+   for(int layer=0;layer<2;layer++){
+     double x=100*(.96+.13*out);
+     auto *ramp=cairo_pattern_create_linear(-x,0,x,0);
+     for(int j=0;j<=32;j++){
+       double v=j/32.;
+       double alpha=pressure(v)*(.87+.09*sn(j*.94+k*3.5));
+       if(layer==0)cairo_pattern_add_color_stop_rgba(ramp,v,.36,.21,.11,alpha);
+       else cairo_pattern_add_color_stop_rgba(ramp,v,1.,1.,.95,.76*alpha);
+     }
+     cairo_new_path(c);
+     for(auto p:points)cairo_line_to(c,p.x,p.y-layer);
+     cairo_set_source(c,ramp);cairo_pattern_destroy(ramp);
+     cairo_set_line_width(c,layer==0?1.73+.14*sn(.71*k):.61);
+     cairo_stroke(c);
+   }
+   for(int j=0;j<101;j+=11){
+     auto p=ridge(j*.01);
+     dab(c,p.x,p.y,1.23,gold,pressure(j*.01)*(.44+.43*sn(j+t*2.3)));
    }
  }
  cairo_restore(c);

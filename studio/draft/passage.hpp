@@ -4,6 +4,79 @@
 // chorus' plankton. Its branches anticipate the final tree of contact.
 namespace passage {
 using namespace tide;
+// A single changing section through the pine. Use a fixed contour for
+// each year: newer growth can spread around old growth, but last year's
+// cell walls do not drift or twinkle as the light crosses the hillside.
+inline Pt grain(double year,double a){
+ double r=3+year*3.72;
+ double swell=.036*sin(3*a+.8)+.041*sin(4*a-.052*year)+.012*sin(9*a+.56);
+ double burr=.007*sin(18*a+.07*year)+.003*sin(29*a-.06*year);
+ double radius=r*(1+swell+burr)+.72*sin(1.4*year)+.33*sin(2.9*year+3*a);
+ // The first spring is off-centre. Later seasons fill the leeward side.
+ double offset=sq(1-year/34.);
+ return {720-10*offset+cos(a)*radius,197+6*offset+sin(a)*radius};
+}
+inline void pine(cairo_t*c,double t,double age){
+ // The underlying symbol is a separate, stationary drawing. Lay down
+ // the sapwood as it grows so the drawings do not show through each
+ // other. Feather the advancing rim into the surrounding parchment.
+ double edge=clamp((t-109.1)/.31,0.,33.);
+ double radius=15+3.86*edge;
+ double wash=E(109.9,115.2,t)*E(132.8,128.5,t);
+ auto *paper=cairo_pattern_create_radial(710,203,0,720,197,radius*1.14);
+ cairo_pattern_add_color_stop_rgba(paper,0,.81,.58,.32,wash);
+ cairo_pattern_add_color_stop_rgba(paper,.13,.88,.71,.48,wash);
+ cairo_pattern_add_color_stop_rgba(paper,.55,.93,.8,.59,wash);
+ cairo_pattern_add_color_stop_rgba(paper,.85,1,.91,.74,wash);
+ cairo_pattern_add_color_stop_rgba(paper,1,1,.94,.79,0);
+ cairo_set_source(c,paper);cairo_paint(c);cairo_pattern_destroy(paper);
+ // The light and dark edges mark earlywood and denser latewood.
+ double relief=1-.4*E(119.98,123.4,t);
+ for(int i=1;i<=33;++i){
+   double life=age*E(109.1+.31*i,110.52+.31*i,t);
+   if(life<.002)continue;
+   double width=.75+.75*rn(79*i);
+   double density=(.54+.35*rn(71*i))*relief;
+   for(int part=0;part<2;part++){
+     double year=i-(part==0?.27:0);
+     for(int j=0;j<240;j++){
+       Pt p=grain(year,tau*j/240.);
+       if(j==0)cairo_move_to(c,p.x,p.y);else cairo_line_to(c,p.x,p.y);
+     }
+     cairo_close_path(c);
+     ink(c,part==0?0xffedc8:0x6a3c1d,life*(part==0?.63*relief:density));
+     cairo_set_line_width(c,part==0?1.16:width);cairo_stroke(c);
+   }
+   // Short fibres parallel the older wall rather than forming a
+   // second, equally weighted contour.
+   for(int j=0;j<i;j++){
+     double theta=tau*rn(271*i+j),from=i-.53-.22*rn(119*i+j);
+     double span=(2.1+rn(73*i+j)*8.5)/(3+i*3.82);
+     for(int p=0;p<=5;p++){
+       Pt q=grain(from,theta+span*p/5.);
+       if(p==0)cairo_move_to(c,q.x,q.y);else cairo_line_to(c,q.x,q.y);
+     }
+     ink(c,j%3?0x663d21:0xfff1d3,life*relief*(.18+.34*rn(79*i+53*j)));
+     cairo_set_line_width(c,.52+.59*rn(j*13+i));cairo_stroke(c);
+   }
+ }
+ // Narrow medullary rays pick up a moving band of sunlight. Each one
+ // stays anchored to a particular pair of annual rings.
+ for(int j=0;j<166;j++){
+   double ray=rn(j*11+5)*tau,year=2+27*sqrt(rn(j*11+9));
+   double last=year+.6+2.56*rn(j*11+7);
+   double life=age*E(109.1+.31*last,110.52+.31*last,t);
+   if(life<=.002)continue;
+   double light=.5+.5*cos(ray-.68*(t-115.));
+   Pt p=grain(year,ray),q=grain(last,ray+.007*R(j));
+   seg(c,p.x,p.y,q.x,q.y,.62+rn(j*11+8)*.42,0x81582f,life*.57);
+   seg(c,p.x-.59,p.y-.31,q.x-.59,q.y-.31,.72,0xffefd2,life*(.31+.47*light));
+ }
+ for(int i=0;i<13;i++){
+   double a=tau*rn(i+5),r=3.8*rn(i+91);
+   dab(c,710+cos(a)*r,203+sin(a)*r,.49+rn(i),0x704122,age*.72);
+ }
+}
 inline void river(cairo_t*c,double t){
  double rain=B(t,99.8,105.74,110.6,115.);
  double age=B(t,109.9,115.2,125.6,132.8);
@@ -32,20 +105,7 @@ inline void river(cairo_t*c,double t){
      orbit(c,720,197,radius+56*u,radius+56*u,.64,shine,rain*sq(1-u),t*.73+3*i,3.8);
    }
  }
- if(age>.001){
-   for(int i=1;i<=33;++i){
-     double r=3+i*3.82,life=age*E(109.1+.31*i,110.52+.31*i,t);
-     if(life<.002)continue;
-     for(int j=0;j<=136;j++){
-       double d=tau*j/136.+.05*sn(t*.4);
-       double b=r*(1.+.063*sn(d*3+t*.14)+.051*sn(d*4-i*.07)+.018*sn(d*9+.56)+.012*sn(d*22));
-       double x=720+cos(d)*b,y=197+sin(d)*b;
-       if(j==0)cairo_move_to(c,x,y);else cairo_line_to(c,x,y);
-     }
-     cairo_close_path(c);ink(c,i%4==0?0x64451f:0x876331,life*(.49+.24*sn(.87*i-t*2)));
-     cairo_set_line_width(c,i%4==0?1.12:.61);cairo_stroke(c);
-   }
- }
+ if(age>.001)pine(c,t,age);
  cairo_restore(c);
 }
 inline void recovery(cairo_t*c,double t){
