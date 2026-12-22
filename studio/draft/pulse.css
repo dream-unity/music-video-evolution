@@ -1,0 +1,17 @@
+/* Centre the halo on (720,197) of the 1440 x 536 print. Keep details in
+   the central disk readable through each successive change of light. */
+.coast-veil::after {
+  inset:10% 40% 36.5%;
+  background:radial-gradient(var(--sun,#ffeeba9c),transparent 52%,#ffdc8324 65%,transparent 70%);
+  animation:shore-light 4.6s ease-in-out -1s infinite alternate;
+}
+[data-phase=sea] .coast-veil {--sun:#99e9fa65}
+[data-phase=forest] .coast-veil {--sun:#d9faac64}
+[data-phase=ash] .coast-veil {--sun:#eb79385c}
+[data-phase=ice] .coast-veil {--sun:#dcf8ff9c}
+[data-phase=settle] .coast-veil {--sun:#ffcb7666}
+[data-phase=touch] .coast-veil {--sun:#fffcebb0}
+@keyframes shore-light {
+  from {opacity:.36; transform:scale(.46)}
+  to {opacity:.96; transform:scale(1)}
+}
