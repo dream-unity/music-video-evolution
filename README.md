@@ -44,3 +44,7 @@ The timing sheets in the player release account for six revised backing-vocal ph
 ## Ownership
 
 Evolution owns the score, montage, habitation, comparative anatomy, profiles, human hands, the symbolic final tree and the local study index in `studio/inspect-time.cjs` and `studio/chapters.json`. `inheritance.hpp` contains the central studies. `meeting.hpp` solves each hand from its fingertip and `check-motion.cpp` checks the projected meshes throughout contact. Life owns living organisms and their artwork. Environment owns the projection, weather, terrain, water and rail.
+
+## Motion while the movie is unavailable
+
+`studio/draft/epochs.js` draws the night sky and the changing rings within the central seal. The song supplies the time for each phase. The rings recede at the impact and clear the circle before the hands meet. The release assembles this layer with Life’s flight and Environment’s water in `standby.cjs`. It stops drawing as soon as the browser presents the film.
